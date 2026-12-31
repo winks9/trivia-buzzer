@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -86,7 +87,6 @@
       <h1>TRIVIA <span>BUZZER</span></h1>
       <p class="sub">One tap. One chance. Make it count.</p>
     </header>
-
     <section id="home" class="panel stack">
       <button id="createBtn" class="btn">＋ CREATE HOST ROOM</button>
       <div class="center muted small">— OR JOIN A GAME —</div>
@@ -99,7 +99,6 @@
       <button id="joinBtn" class="btn secondary">JOIN THE GAME</button>
       <div id="homeError" class="error hidden"></div>
     </section>
-
     <section id="player" class="hidden stack">
       <div class="panel center">
         <div class="eyebrow">YOU'RE IN THE GAME</div>
@@ -120,7 +119,6 @@
       </div>
       <button id="leavePlayer" class="btn secondary">LEAVE ROOM</button>
     </section>
-
     <section id="host" class="hidden stack">
       <div class="panel center">
         <div class="eyebrow">HOST CONTROL ROOM</div>
@@ -150,11 +148,9 @@
       </div>
       <button id="leaveHost" class="btn secondary">BACK TO HOME</button>
     </section>
-
     <div id="globalError" class="error hidden" style="margin-top:14px"></div>
     <p class="footer">TRIVIA BUZZER · MADE FOR GAME NIGHT</p>
   </main>
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -173,11 +169,14 @@
     function show(id) {
       ["home","player","host"].forEach(x => $(x).classList.toggle("hidden", x !== id));
     }
+
     function error(message, target="globalError") {
       const el = $(target); el.textContent = message; el.classList.remove("hidden");
     }
+
     function clearError(target="globalError") { $(target).classList.add("hidden"); }
     function cleanCode(value) { return value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8); }
+
     function buzzSound() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -189,13 +188,16 @@
         osc.onended = () => ctx.close();
       } catch {}
     }
+
     function vibrate() { if (navigator.vibrate) navigator.vibrate(45); }
+
     function currentBuzzes() {
       const buzzes = latestState?.buzzes || {};
       return Object.entries(buzzes)
         .map(([uid, item]) => ({uid, position:Number(item.position), name:latestPlayers[uid]?.name || "Player"}))
         .sort((a,b) => a.position - b.position);
     }
+
     function renderOrder(target, countTarget) {
       const list = currentBuzzes();
       $(countTarget).textContent = `${list.length} buzz${list.length===1?"":"es"}`;
@@ -209,31 +211,37 @@
         </div>`).join("");
       [...container.querySelectorAll(".person-name")].forEach((el,i) => el.textContent = list[i].name);
     }
+
     function renderState() {
       if (!latestState) return;
       const list = currentBuzzes();
+      const roomClosed = latestState.closed === true;
       hasBuzzed = Boolean(latestState.buzzes?.[user.uid]);
+
       if (!isHost) {
         const myBuzz = latestState.buzzes?.[user.uid];
-        const roomClosed = latestState.closed === true;
         $("buzzer").disabled = roomClosed || Boolean(myBuzz) || latestState.locked;
+
         if (roomClosed) {
-        $("playerResult").innerHTML =
-          '<div class="rank">ROOM CLOSED</div><div class="desc">The host has ended this game.</div>';
-      } else if (myBuzz) {
+          $("playerResult").innerHTML = '<div class="rank">ROOM CLOSED</div><div class="desc">The host has ended this game.</div>';
+        } else if (myBuzz) {
           $("playerResult").innerHTML = `<div class="rank">YOU'RE #${Number(myBuzz.position)}!</div><div class="desc">${myBuzz.position===1?"FIRST TO THE BUZZER!": "Your place in the answer queue."}</div>`;
         } else if (latestState.locked) {
           $("playerResult").innerHTML = '<div class="rank" style="font-size:1.35rem;color:#ff9aa0">BUZZER LOCKED</div><div class="desc">Wait for the host to start the next question.</div>';
         } else {
           $("playerResult").innerHTML = '<div class="desc">Be ready. Tap once when you know the answer.</div>';
         }
-        $("buzzer").querySelector("strong").textContent = myBuzz ? `#${myBuzz.position}` : latestState.locked ? "LOCKED" : "BUZZ!";
-        $("buzzer").querySelector("small").textContent = myBuzz ? "POSITION CONFIRMED" : latestState.locked ? "WAIT FOR NEXT ROUND" : "TAP TO ANSWER";
+
+        $("buzzer").querySelector("strong").textContent =
+          roomClosed ? "CLOSED" : myBuzz ? `#${myBuzz.position}` : latestState.locked ? "LOCKED" : "BUZZ!";
+        $("buzzer").querySelector("small").textContent =
+          roomClosed ? "GAME ENDED" : myBuzz ? "POSITION CONFIRMED" : latestState.locked ? "WAIT FOR NEXT ROUND" : "TAP TO ANSWER";
+
         renderOrder("playerOrder","playerCount");
       } else {
         $("roundNumber").textContent = latestState.round || 1;
         $("hostCount").textContent = `${list.length} buzz${list.length===1?"":"es"}`;
-        $("hostStatus").textContent = latestState.closed
+        $("hostStatus").textContent = roomClosed
           ? "Room closed by host."
           : latestState.locked
             ? "Buzzer locked. Review the order, then start the next question."
@@ -242,13 +250,13 @@
               : "Buzzer is LIVE. Waiting for the first player to buzz in.";
 
         $("lockBtn").textContent = latestState.locked ? "🔓 UNLOCK BUZZER" : "🔒 LOCK BUZZER";
-
-        $("lockBtn").disabled = latestState.closed;
-        $("resetBtn").disabled = latestState.closed;
-        $("closeRoomBtn").disabled = latestState.closed;
+        $("lockBtn").disabled = roomClosed;
+        $("resetBtn").disabled = roomClosed;
+        $("closeRoomBtn").disabled = roomClosed;
         renderOrder("hostOrder","hostCount");
       }
     }
+
     function renderRoster() {
       const entries = Object.entries(latestPlayers).map(([uid,p]) => ({uid,name:p.name || "Player"}))
         .sort((a,b) => a.name.localeCompare(b.name));
@@ -258,6 +266,7 @@
       box.innerHTML = entries.map(() => '<div class="person"><div class="place">👤</div><div class="person-name"></div></div>').join("");
       [...box.querySelectorAll(".person-name")].forEach((el,i) => el.textContent = entries[i].name);
     }
+
     function listenToRoom() {
       if (stopState) stopState(); if (stopPlayers) stopPlayers();
       roomRef = ref(db, `rooms/${roomCode}`);
@@ -271,32 +280,74 @@
         else renderOrder("hostOrder","hostCount");
       }, e => error(`Player list error: ${e.message}`));
     }
+
     async function ensureAuth() {
       if (!auth) { auth = getAuth(app); db = getDatabase(app); }
       if (!auth.currentUser) await signInAnonymously(auth);
       user = auth.currentUser;
     }
+
     async function enterPlayer(code,name) {
       roomCode = cleanCode(code);
-      if (roomCode.length < 4) throw new Error("Enter a valid session code.");
-      if (!name.trim()) throw new Error("Enter your name first.");
+
+      if (roomCode.length < 4) {
+        throw new Error("Enter a valid session code.");
+      }
+
+      const playerName = name.trim().slice(0,20);
+
+      if (!playerName) {
+        throw new Error("Enter your name first.");
+      }
 
       const metaSnap = await get(ref(db,`rooms/${roomCode}/meta`));
-      if (!metaSnap.exists()) throw new Error("That session code wasn't found. Check it with the host.");
-      
+
+      if (!metaSnap.exists()) {
+        throw new Error("That session code wasn't found. Check it with the host.");
+      }
+
       const stateSnap = await get(ref(db,`rooms/${roomCode}/roundState`));
+
       if (stateSnap.val()?.closed === true) {
         throw new Error("This room has been closed by the host.");
       }
-      
-      await set(ref(db,`rooms/${roomCode}/players/${user.uid}`), {name:name.trim().slice(0,20), joinedAt:Date.now()});
-      isHost = false; latestPlayers = {}; latestState = null;
+
+      const playerRef = ref(db,`rooms/${roomCode}/players/${user.uid}`);
+      const playerSnap = await get(playerRef);
+
+      let finalName = playerName;
+
+      if (playerSnap.exists()) {
+        const existingName = playerSnap.val().name || "";
+
+        if (existingName.toLowerCase() !== playerName.toLowerCase()) {
+          throw new Error(`This browser already joined as ${existingName}. Please use that name to rejoin.`);
+        }
+
+        // Preserve the original player record and join timestamp.
+        finalName = existingName;
+      } else {
+        await set(playerRef, {
+          name: finalName,
+          joinedAt: Date.now()
+        });
+      }
+
+      isHost = false;
+      latestPlayers = {};
+      latestState = null;
+
       $("playerRoomCode").textContent = roomCode;
-      $("playerConnection").textContent = `Playing as ${name.trim()}`;
-      localStorage.setItem(`trivia-buzzer-name-${roomCode}`,name.trim());
+      $("playerConnection").textContent = `Playing as ${finalName}`;
+
+      localStorage.setItem(`trivia-buzzer-name-${roomCode}`,finalName);
+
       history.replaceState({}, "", `${location.pathname}?room=${roomCode}`);
-      show("player"); listenToRoom();
+
+      show("player");
+      listenToRoom();
     }
+
     async function enterHost(code) {
       roomCode = code; isHost = true;
       const metaSnap = await get(ref(db,`rooms/${roomCode}/meta`));
@@ -306,6 +357,7 @@
       $("shareLink").value = `${location.origin}${location.pathname}?room=${roomCode}`;
       show("host"); listenToRoom();
     }
+
     async function createRoom() {
       clearError("homeError"); $("createBtn").disabled = true; $("createBtn").textContent = "CREATING ROOM…";
       try {
@@ -327,12 +379,14 @@
       } catch(e) { error(e.message,"homeError"); }
       finally { $("createBtn").disabled=false; $("createBtn").textContent="＋ CREATE HOST ROOM"; }
     }
+
     async function joinFromForm() {
       clearError("homeError"); $("joinBtn").disabled=true;
       try { await ensureAuth(); await enterPlayer($("joinCode").value,$("joinName").value); }
       catch(e) { error(e.message,"homeError"); }
       finally { $("joinBtn").disabled=false; }
     }
+
     async function pressBuzzer() {
       if (!roomCode || !user || hasBuzzed) return;
       $("buzzer").disabled=true;
@@ -346,26 +400,35 @@
         if (result.committed) { buzzSound(); vibrate(); $("buzzer").classList.remove("pulse"); void $("buzzer").offsetWidth; $("buzzer").classList.add("pulse"); }
       } catch(e) { error(`Couldn't register your buzz: ${e.message}`); $("buzzer").disabled=false; }
     }
+
     async function toggleLock() {
       const btn=$("lockBtn"); btn.disabled=true;
       try {
         await runTransaction(ref(db,`rooms/${roomCode}/roundState`),current => {
-          if (!current) return;
+          if (!current || current.closed) return;
           return {...current,locked:!current.locked};
         });
       } catch(e) { error(`Couldn't change buzzer state: ${e.message}`); }
       finally { btn.disabled=false; }
     }
+
     async function resetRound() {
       if (!confirm("Clear the buzz order and open the next question?")) return;
       const btn=$("resetBtn"); btn.disabled=true;
       try {
-        await runTransaction(ref(db,`rooms/${roomCode}/roundState`),current => ({
-          round:(Number(current?.round)||0)+1, locked:false, nextPosition:0, buzzes:{}
-        }));
+        await runTransaction(ref(db,`rooms/${roomCode}/roundState`),current => {
+          if (!current || current.closed) return;
+          return {
+            round:(Number(current.round)||0)+1,
+            locked:false,
+            nextPosition:0,
+            buzzes:{}
+          };
+        });
       } catch(e) { error(`Couldn't reset the round: ${e.message}`); }
       finally { btn.disabled=false; }
     }
+
     async function closeRoom() {
       if (!isHost || !roomCode) return;
 
@@ -399,6 +462,7 @@
         btn.disabled = false;
       }
     }
+
     function leave() {
       if (stopState) stopState(); if (stopPlayers) stopPlayers();
       latestState=null; latestPlayers={}; isHost=false; roomCode=null;

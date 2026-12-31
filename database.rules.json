@@ -11,6 +11,7 @@
         "players": {
           ".read": "auth != null && (auth.uid == root.child('rooms').child($roomId).child('meta').child('hostUid').val() || root.child('rooms').child($roomId).child('players').child(auth.uid).exists())",
           "$uid": {
+            ".read": "auth != null && auth.uid == $uid",
             ".write": "auth != null && auth.uid == $uid && root.child('rooms').child($roomId).child('meta').exists() && root.child('rooms').child($roomId).child('roundState').child('closed').val() != true && !data.exists()",
             ".validate": "newData.hasChildren(['name','joinedAt']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 20 && newData.child('joinedAt').isNumber()"
           }
