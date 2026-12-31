@@ -139,6 +139,10 @@
           <button id="resetBtn" class="btn green">↻ NEXT QUESTION</button>
         </div>
         <p class="muted small center" style="margin:13px 0 0">Reset clears the order and opens a fresh round.</p>
+	<button id="closeRoomBtn" class="btn secondary"
+  		style="width:100%;margin-top:14px;background:#681923;box-shadow:0 4px 0 #32070d">
+  		✕ CLOSE ROOM
+	</button>
       </div>
       <div class="panel">
         <div class="section-title"><span>PLAYERS IN ROOM</span><span id="rosterCount" class="count">0 joined</span></div>
@@ -211,8 +215,12 @@
       hasBuzzed = Boolean(latestState.buzzes?.[user.uid]);
       if (!isHost) {
         const myBuzz = latestState.buzzes?.[user.uid];
-        $("buzzer").disabled = Boolean(myBuzz) || latestState.locked;
-        if (myBuzz) {
+        const roomClosed = latestState.closed === true;
+        $("buzzer").disabled = roomClosed || Boolean(myBuzz) || latestState.locked;
+        if (roomClosed) {
+        $("playerResult").innerHTML =
+          '<div class="rank">ROOM CLOSED</div><div class="desc">The host has ended this game.</div>';
+      } else if (myBuzz) {
           $("playerResult").innerHTML = `<div class="rank">YOU'RE #${Number(myBuzz.position)}!</div><div class="desc">${myBuzz.position===1?"FIRST TO THE BUZZER!": "Your place in the answer queue."}</div>`;
         } else if (latestState.locked) {
           $("playerResult").innerHTML = '<div class="rank" style="font-size:1.35rem;color:#ff9aa0">BUZZER LOCKED</div><div class="desc">Wait for the host to start the next question.</div>';
@@ -225,12 +233,19 @@
       } else {
         $("roundNumber").textContent = latestState.round || 1;
         $("hostCount").textContent = `${list.length} buzz${list.length===1?"":"es"}`;
-        $("hostStatus").textContent = latestState.locked
-          ? "Buzzer locked. Review the order, then start the next question."
-          : list.length ? "Buzzer is live. First player in the list gets first answer." : "Buzzer is LIVE. Waiting for the first player to buzz in.";
+        $("hostStatus").textContent = latestState.closed
+          ? "Room closed by host."
+          : latestState.locked
+            ? "Buzzer locked. Review the order, then start the next question."
+            : list.length
+              ? "Buzzer is live. First player in the list gets first answer."
+              : "Buzzer is LIVE. Waiting for the first player to buzz in.";
+
         $("lockBtn").textContent = latestState.locked ? "🔓 UNLOCK BUZZER" : "🔒 LOCK BUZZER";
-        $("lockBtn").disabled = false;
-        $("resetBtn").disabled = false;
+
+        $("lockBtn").disabled = latestState.closed;
+        $("resetBtn").disabled = latestState.closed;
+        $("closeRoomBtn").disabled = latestState.closed;
         renderOrder("hostOrder","hostCount");
       }
     }
@@ -265,8 +280,15 @@
       roomCode = cleanCode(code);
       if (roomCode.length < 4) throw new Error("Enter a valid session code.");
       if (!name.trim()) throw new Error("Enter your name first.");
+
       const metaSnap = await get(ref(db,`rooms/${roomCode}/meta`));
       if (!metaSnap.exists()) throw new Error("That session code wasn't found. Check it with the host.");
+      
+      const stateSnap = await get(ref(db,`rooms/${roomCode}/roundState`));
+      if (stateSnap.val()?.closed === true) {
+        throw new Error("This room has been closed by the host.");
+      }
+      
       await set(ref(db,`rooms/${roomCode}/players/${user.uid}`), {name:name.trim().slice(0,20), joinedAt:Date.now()});
       isHost = false; latestPlayers = {}; latestState = null;
       $("playerRoomCode").textContent = roomCode;
@@ -317,7 +339,7 @@
       try {
         const stateRef = ref(db,`rooms/${roomCode}/roundState`);
         const result = await runTransaction(stateRef,current => {
-          if (!current || current.locked || current.buzzes?.[user.uid]) return;
+          if (!current || current.closed || current.locked || current.buzzes?.[user.uid]) return;
           const next = (Number(current.nextPosition)||0)+1;
           return {...current,nextPosition:next,buzzes:{...(current.buzzes||{}),[user.uid]:{position:next}}};
         });
@@ -343,6 +365,39 @@
         }));
       } catch(e) { error(`Couldn't reset the round: ${e.message}`); }
       finally { btn.disabled=false; }
+    }
+    async function closeRoom() {
+      if (!isHost || !roomCode) return;
+
+      if (!confirm("Are you sure you want to close this room for everyone?")) {
+        return;
+      }
+
+      const btn = $("closeRoomBtn");
+      btn.disabled = true;
+
+      try {
+        const result = await runTransaction(
+          ref(db, `rooms/${roomCode}/roundState`),
+          current => {
+            if (!current || current.closed === true) return;
+
+            return {
+              ...current,
+              closed: true,
+              locked: true
+            };
+          }
+        );
+
+        if (!result.committed) {
+          throw new Error("Room is already closed or unavailable.");
+        }
+
+      } catch(e) {
+        error(`Couldn't close room: ${e.message}`);
+        btn.disabled = false;
+      }
     }
     function leave() {
       if (stopState) stopState(); if (stopPlayers) stopPlayers();
@@ -374,6 +429,7 @@
     $("buzzer").addEventListener("click",pressBuzzer);
     $("lockBtn").addEventListener("click",toggleLock);
     $("resetBtn").addEventListener("click",resetRound);
+    $("closeRoomBtn").addEventListener("click",closeRoom);
     $("leavePlayer").addEventListener("click",leave);
     $("leaveHost").addEventListener("click",leave);
     $("copyLink").addEventListener("click",async()=>{
