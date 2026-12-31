@@ -3,7 +3,7 @@
 export const firebaseConfig = {
     apiKey: "AIzaSyBIjUXxk_Y85hTl2rlXunXzi5rxRsdBdME",
     authDomain: "trivia-buzzer-2564a.firebaseapp.com",
-    databaseURL: "https://trivia-buzzer-2564a-default-rtdb.firebaseio.com"
+    databaseURL: "https://trivia-buzzer-2564a-default-rtdb.firebaseio.com",
     projectId: "trivia-buzzer-2564a",
     storageBucket: "trivia-buzzer-2564a.firebasestorage.app",
     messagingSenderId: "98942681626",
