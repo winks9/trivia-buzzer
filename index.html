@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="A fast, fun live buzzer for house trivia.">
+  <title>TRIVIA BUZZER</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#101014; --panel:#1a1a22; --panel2:#24242e; --text:#f7f7fb;
+      --muted:#a4a4b3; --red:#f12b37; --red2:#a90e1b; --green:#36d98a;
+      --gold:#ffd166; --line:#353541;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; background:
+        radial-gradient(ellipse at 50% -15%, rgba(241,43,55,.22), transparent 45%), var(--bg);
+      color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      display:flex; justify-content:center; padding:22px 16px calc(22px + env(safe-area-inset-bottom));
+    }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .app { width:min(100%,650px); margin:auto; }
+    header { text-align:center; margin:8px 0 28px; }
+    .eyebrow { color:var(--red); font-size:.72rem; font-weight:900; letter-spacing:.28em; }
+    h1 { margin:5px 0 0; font-size:clamp(2rem,8vw,3.3rem); line-height:1; letter-spacing:.045em; font-weight:1000; }
+    h1 span { color:var(--red); }
+    .sub { color:var(--muted); margin:10px 0 0; font-size:.9rem; }
+    .panel { background:linear-gradient(145deg,#20202a,#17171e); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 18px 50px #0007; }
+    .stack { display:grid; gap:14px; }
+    .hidden { display:none !important; }
+    .field { display:grid; gap:7px; color:var(--muted); font-size:.82rem; font-weight:750; letter-spacing:.04em; }
+    input { width:100%; border:1px solid #454552; border-radius:12px; background:#111118; color:white; padding:14px 15px; outline:none; }
+    input:focus { border-color:var(--red); box-shadow:0 0 0 3px #f12b3728; }
+    .btn { border:0; border-radius:13px; padding:14px 18px; color:white; font-weight:900; letter-spacing:.04em; background:linear-gradient(180deg,#fa3945,#c51422); box-shadow:0 5px 0 #760a13,0 12px 24px #d7192933; transition:transform .08s,filter .15s; }
+    .btn:active { transform:translateY(3px); box-shadow:0 2px 0 #760a13; }
+    .btn:disabled { cursor:not-allowed; filter:grayscale(.7); opacity:.55; }
+    .btn.secondary { background:#30303c; box-shadow:0 4px 0 #17171e; }
+    .btn.green { background:linear-gradient(180deg,#35d98a,#15985b); box-shadow:0 5px 0 #075c35; }
+    .muted { color:var(--muted); }
+    .small { font-size:.82rem; }
+    .center { text-align:center; }
+    .room-code { display:inline-block; color:var(--gold); font-weight:1000; letter-spacing:.18em; font-size:1.35rem; padding:8px 14px; border:1px dashed #77633a; border-radius:10px; background:#ffd16612; }
+    .status { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:.78rem; margin:14px 0 0; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 12px var(--green); }
+    .buzzer-wrap { display:grid; place-items:center; padding:20px 0 12px; }
+    .buzzer {
+      width:min(74vw,330px); aspect-ratio:1; border-radius:50%; border:9px solid #5e0c14;
+      background:radial-gradient(circle at 34% 25%,#ff6870 0,#f52c3a 34%,#c90f20 70%,#8f0712 100%);
+      box-shadow:inset 0 8px 12px #ffffff45,inset 0 -18px 24px #58000b99,0 13px 0 #570811,0 24px 48px #ed1c2e55;
+      display:grid; place-content:center; color:white; text-align:center; user-select:none; -webkit-tap-highlight-color:transparent;
+      transition:transform .08s,filter .2s;
+    }
+    .buzzer:active:not(:disabled) { transform:translateY(9px) scale(.98); box-shadow:inset 0 8px 12px #ffffff30,inset 0 -12px 20px #58000b99,0 4px 0 #570811,0 12px 24px #ed1c2e44; }
+    .buzzer:disabled { filter:saturate(.55); cursor:default; }
+    .buzzer .bolt { font-size:2.2rem; line-height:1; }
+    .buzzer strong { font-size:clamp(2.1rem,10vw,3.6rem); letter-spacing:.04em; font-weight:1000; text-shadow:0 3px 4px #68000b88; }
+    .buzzer small { font-size:.72rem; letter-spacing:.18em; font-weight:900; }
+    .result { min-height:65px; text-align:center; display:grid; align-content:center; gap:3px; }
+    .result .rank { color:var(--gold); font-size:2rem; font-weight:1000; }
+    .result .desc { color:var(--muted); font-size:.85rem; }
+    .section-title { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 12px; font-size:.85rem; letter-spacing:.1em; text-transform:uppercase; }
+    .count { color:var(--muted); font-size:.78rem; }
+    .list { display:grid; gap:8px; }
+    .person { display:flex; align-items:center; gap:12px; background:#111118aa; border:1px solid #30303b; border-radius:13px; padding:11px 13px; }
+    .place { width:34px; height:34px; border-radius:10px; background:#30303c; display:grid; place-items:center; font-weight:1000; color:#ddd; flex:none; }
+    .place.first { background:#70541b; color:#ffe19a; }
+    .person-name { font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .person-note { margin-left:auto; color:var(--muted); font-size:.72rem; }
+    .host-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .host-actions .btn { padding:13px 10px; font-size:.82rem; }
+    .notice { background:#302516; border:1px solid #6d5123; color:#ffdfa0; border-radius:12px; padding:12px; font-size:.82rem; line-height:1.45; }
+    .error { color:#ff8d95; background:#5a111a44; border:1px solid #9f2632; padding:12px; border-radius:12px; font-size:.84rem; }
+    .footer { text-align:center; color:#777785; font-size:.7rem; margin:22px 0 0; }
+    .pulse { animation:pulse .55s ease-out; }
+    @keyframes pulse { 0%{transform:scale(.92)} 60%{transform:scale(1.05)} 100%{transform:scale(1)} }
+    @media (min-width:560px) { .panel { padding:26px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="eyebrow">THE FASTEST FINGER WINS</div>
+      <h1>TRIVIA <span>BUZZER</span></h1>
+      <p class="sub">One tap. One chance. Make it count.</p>
+    </header>
+
+    <section id="home" class="panel stack">
+      <button id="createBtn" class="btn">＋ CREATE HOST ROOM</button>
+      <div class="center muted small">— OR JOIN A GAME —</div>
+      <label class="field">SESSION CODE
+        <input id="joinCode" maxlength="8" autocomplete="off" placeholder="E.G. 7KQ4PX" style="text-transform:uppercase">
+      </label>
+      <label class="field">YOUR NAME
+        <input id="joinName" maxlength="20" autocomplete="nickname" placeholder="Enter your player name">
+      </label>
+      <button id="joinBtn" class="btn secondary">JOIN THE GAME</button>
+      <div id="homeError" class="error hidden"></div>
+    </section>
+
+    <section id="player" class="hidden stack">
+      <div class="panel center">
+        <div class="eyebrow">YOU'RE IN THE GAME</div>
+        <div style="margin:12px 0 4px"><span class="room-code" id="playerRoomCode"></span></div>
+        <div class="status"><span class="dot"></span><span id="playerConnection">Connected to live game</span></div>
+        <div class="buzzer-wrap">
+          <button id="buzzer" class="buzzer" aria-label="Buzz in">
+            <span class="bolt">⚡</span><strong>BUZZ!</strong><small>TAP TO ANSWER</small>
+          </button>
+        </div>
+        <div id="playerResult" class="result">
+          <div class="desc">Be ready. The host controls when each round opens.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-title"><span>BUZZ ORDER</span><span id="playerCount" class="count">0 buzzes</span></div>
+        <div id="playerOrder" class="list"><div class="muted small center">Nobody has buzzed yet.</div></div>
+      </div>
+      <button id="leavePlayer" class="btn secondary">LEAVE ROOM</button>
+    </section>
+
+    <section id="host" class="hidden stack">
+      <div class="panel center">
+        <div class="eyebrow">HOST CONTROL ROOM</div>
+        <div style="margin:12px 0 4px"><span class="room-code" id="hostRoomCode"></span></div>
+        <div class="status"><span class="dot"></span><span>Live room · share the player link</span></div>
+        <p class="small muted">PLAYER JOIN LINK</p>
+        <input id="shareLink" readonly aria-label="Player join link">
+        <button id="copyLink" class="btn secondary" style="width:100%;margin-top:9px">COPY PLAYER LINK</button>
+      </div>
+      <div class="panel">
+        <div class="section-title"><span>ROUND <span id="roundNumber">1</span></span><span id="hostCount" class="count">0 buzzes</span></div>
+        <div id="hostStatus" class="notice">Waiting for players. Share the link or session code to get started.</div>
+        <div id="hostOrder" class="list" style="margin-top:13px"><div class="muted small center">No buzzes yet.</div></div>
+        <div class="host-actions" style="margin-top:18px">
+          <button id="lockBtn" class="btn secondary">🔒 LOCK BUZZER</button>
+          <button id="resetBtn" class="btn green">↻ NEXT QUESTION</button>
+        </div>
+        <p class="muted small center" style="margin:13px 0 0">Reset clears the order and opens a fresh round.</p>
+      </div>
+      <div class="panel">
+        <div class="section-title"><span>PLAYERS IN ROOM</span><span id="rosterCount" class="count">0 joined</span></div>
+        <div id="roster" class="list"><div class="muted small center">Waiting for players to join.</div></div>
+      </div>
+      <button id="leaveHost" class="btn secondary">BACK TO HOME</button>
+    </section>
+
+    <div id="globalError" class="error hidden" style="margin-top:14px"></div>
+    <p class="footer">TRIVIA BUZZER · MADE FOR GAME NIGHT</p>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    import {
+      getDatabase, ref, get, set, onValue, runTransaction
+    } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const roomFromUrl = (params.get("room") || "").toUpperCase();
+    const hostMode = params.get("host") === "1";
+    let auth, db, user, roomCode, roomRef, stopState, stopPlayers, latestState = null, latestPlayers = {};
+    let isHost = false, hasBuzzed = false;
+
+    function show(id) {
+      ["home","player","host"].forEach(x => $(x).classList.toggle("hidden", x !== id));
+    }
+    function error(message, target="globalError") {
+      const el = $(target); el.textContent = message; el.classList.remove("hidden");
+    }
+    function clearError(target="globalError") { $(target).classList.add("hidden"); }
+    function cleanCode(value) { return value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8); }
+    function buzzSound() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new Ctx(); const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.type = "square"; osc.frequency.setValueAtTime(740,ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(330,ctx.currentTime+.13);
+        gain.gain.setValueAtTime(.12,ctx.currentTime); gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.18);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime+.19);
+        osc.onended = () => ctx.close();
+      } catch {}
+    }
+    function vibrate() { if (navigator.vibrate) navigator.vibrate(45); }
+    function currentBuzzes() {
+      const buzzes = latestState?.buzzes || {};
+      return Object.entries(buzzes)
+        .map(([uid, item]) => ({uid, position:Number(item.position), name:latestPlayers[uid]?.name || "Player"}))
+        .sort((a,b) => a.position - b.position);
+    }
+    function renderOrder(target, countTarget) {
+      const list = currentBuzzes();
+      $(countTarget).textContent = `${list.length} buzz${list.length===1?"":"es"}`;
+      const container = $(target);
+      if (!list.length) { container.innerHTML = '<div class="muted small center">Nobody has buzzed yet.</div>'; return; }
+      container.innerHTML = list.map(p => `
+        <div class="person">
+          <div class="place ${p.position===1?"first":""}">${p.position===1?"🏆":p.position}</div>
+          <div class="person-name"></div>
+          <div class="person-note">${p.position===1?"FIRST IN":p.position===2?"SECOND":"BUZZED"}</div>
+        </div>`).join("");
+      [...container.querySelectorAll(".person-name")].forEach((el,i) => el.textContent = list[i].name);
+    }
+    function renderState() {
+      if (!latestState) return;
+      const list = currentBuzzes();
+      hasBuzzed = Boolean(latestState.buzzes?.[user.uid]);
+      if (!isHost) {
+        const myBuzz = latestState.buzzes?.[user.uid];
+        $("buzzer").disabled = Boolean(myBuzz) || latestState.locked;
+        if (myBuzz) {
+          $("playerResult").innerHTML = `<div class="rank">YOU'RE #${Number(myBuzz.position)}!</div><div class="desc">${myBuzz.position===1?"FIRST TO THE BUZZER!": "Your place in the answer queue."}</div>`;
+        } else if (latestState.locked) {
+          $("playerResult").innerHTML = '<div class="rank" style="font-size:1.35rem;color:#ff9aa0">BUZZER LOCKED</div><div class="desc">Wait for the host to start the next question.</div>';
+        } else {
+          $("playerResult").innerHTML = '<div class="desc">Be ready. Tap once when you know the answer.</div>';
+        }
+        $("buzzer").querySelector("strong").textContent = myBuzz ? `#${myBuzz.position}` : latestState.locked ? "LOCKED" : "BUZZ!";
+        $("buzzer").querySelector("small").textContent = myBuzz ? "POSITION CONFIRMED" : latestState.locked ? "WAIT FOR NEXT ROUND" : "TAP TO ANSWER";
+        renderOrder("playerOrder","playerCount");
+      } else {
+        $("roundNumber").textContent = latestState.round || 1;
+        $("hostCount").textContent = `${list.length} buzz${list.length===1?"":"es"}`;
+        $("hostStatus").textContent = latestState.locked
+          ? "Buzzer locked. Review the order, then start the next question."
+          : list.length ? "Buzzer is live. First player in the list gets first answer." : "Buzzer is LIVE. Waiting for the first player to buzz in.";
+        $("lockBtn").textContent = latestState.locked ? "🔓 UNLOCK BUZZER" : "🔒 LOCK BUZZER";
+        $("lockBtn").disabled = false;
+        $("resetBtn").disabled = false;
+        renderOrder("hostOrder","hostCount");
+      }
+    }
+    function renderRoster() {
+      const entries = Object.entries(latestPlayers).map(([uid,p]) => ({uid,name:p.name || "Player"}))
+        .sort((a,b) => a.name.localeCompare(b.name));
+      $("rosterCount").textContent = `${entries.length} joined`;
+      const box = $("roster");
+      if (!entries.length) { box.innerHTML = '<div class="muted small center">Waiting for players to join.</div>'; return; }
+      box.innerHTML = entries.map(() => '<div class="person"><div class="place">👤</div><div class="person-name"></div></div>').join("");
+      [...box.querySelectorAll(".person-name")].forEach((el,i) => el.textContent = entries[i].name);
+    }
+    function listenToRoom() {
+      if (stopState) stopState(); if (stopPlayers) stopPlayers();
+      roomRef = ref(db, `rooms/${roomCode}`);
+      stopState = onValue(ref(db,`rooms/${roomCode}/roundState`), snap => {
+        latestState = snap.val(); renderState();
+      }, e => error(`Live update error: ${e.message}`));
+      stopPlayers = onValue(ref(db,`rooms/${roomCode}/players`), snap => {
+        latestPlayers = snap.val() || {};
+        renderRoster();
+        if (!isHost) renderOrder("playerOrder","playerCount");
+        else renderOrder("hostOrder","hostCount");
+      }, e => error(`Player list error: ${e.message}`));
+    }
+    async function ensureAuth() {
+      if (!auth) { auth = getAuth(app); db = getDatabase(app); }
+      if (!auth.currentUser) await signInAnonymously(auth);
+      user = auth.currentUser;
+    }
+    async function enterPlayer(code,name) {
+      roomCode = cleanCode(code);
+      if (roomCode.length < 4) throw new Error("Enter a valid session code.");
+      if (!name.trim()) throw new Error("Enter your name first.");
+      const metaSnap = await get(ref(db,`rooms/${roomCode}/meta`));
+      if (!metaSnap.exists()) throw new Error("That session code wasn't found. Check it with the host.");
+      await set(ref(db,`rooms/${roomCode}/players/${user.uid}`), {name:name.trim().slice(0,20), joinedAt:Date.now()});
+      isHost = false; latestPlayers = {}; latestState = null;
+      $("playerRoomCode").textContent = roomCode;
+      $("playerConnection").textContent = `Playing as ${name.trim()}`;
+      localStorage.setItem(`trivia-buzzer-name-${roomCode}`,name.trim());
+      history.replaceState({}, "", `${location.pathname}?room=${roomCode}`);
+      show("player"); listenToRoom();
+    }
+    async function enterHost(code) {
+      roomCode = code; isHost = true;
+      const metaSnap = await get(ref(db,`rooms/${roomCode}/meta`));
+      if (!metaSnap.exists()) throw new Error("This room no longer exists.");
+      if (metaSnap.val().hostUid !== user.uid) throw new Error("Host access is tied to the browser that created this room. Open the original host device/browser.");
+      $("hostRoomCode").textContent = roomCode;
+      $("shareLink").value = `${location.origin}${location.pathname}?room=${roomCode}`;
+      show("host"); listenToRoom();
+    }
+    async function createRoom() {
+      clearError("homeError"); $("createBtn").disabled = true; $("createBtn").textContent = "CREATING ROOM…";
+      try {
+        await ensureAuth();
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let created = false;
+        for (let attempt=0; attempt<6 && !created; attempt++) {
+          const code = Array.from({length:6},()=>alphabet[Math.floor(Math.random()*alphabet.length)]).join("");
+          const metaRef = ref(db,`rooms/${code}/meta`);
+          const result = await runTransaction(metaRef,current => current === null ? {hostUid:user.uid,createdAt:Date.now()} : undefined);
+          if (result.committed) {
+            roomCode = code;
+            await set(ref(db,`rooms/${code}/roundState`),{round:1,locked:false,nextPosition:0,buzzes:{}});
+            history.replaceState({}, "", `${location.pathname}?room=${code}&host=1`);
+            await enterHost(code); created = true;
+          }
+        }
+        if (!created) throw new Error("Couldn't create a room. Please try again.");
+      } catch(e) { error(e.message,"homeError"); }
+      finally { $("createBtn").disabled=false; $("createBtn").textContent="＋ CREATE HOST ROOM"; }
+    }
+    async function joinFromForm() {
+      clearError("homeError"); $("joinBtn").disabled=true;
+      try { await ensureAuth(); await enterPlayer($("joinCode").value,$("joinName").value); }
+      catch(e) { error(e.message,"homeError"); }
+      finally { $("joinBtn").disabled=false; }
+    }
+    async function pressBuzzer() {
+      if (!roomCode || !user || hasBuzzed) return;
+      $("buzzer").disabled=true;
+      try {
+        const stateRef = ref(db,`rooms/${roomCode}/roundState`);
+        const result = await runTransaction(stateRef,current => {
+          if (!current || current.locked || current.buzzes?.[user.uid]) return;
+          const next = (Number(current.nextPosition)||0)+1;
+          return {...current,nextPosition:next,buzzes:{...(current.buzzes||{}),[user.uid]:{position:next}}};
+        });
+        if (result.committed) { buzzSound(); vibrate(); $("buzzer").classList.remove("pulse"); void $("buzzer").offsetWidth; $("buzzer").classList.add("pulse"); }
+      } catch(e) { error(`Couldn't register your buzz: ${e.message}`); $("buzzer").disabled=false; }
+    }
+    async function toggleLock() {
+      const btn=$("lockBtn"); btn.disabled=true;
+      try {
+        await runTransaction(ref(db,`rooms/${roomCode}/roundState`),current => {
+          if (!current) return;
+          return {...current,locked:!current.locked};
+        });
+      } catch(e) { error(`Couldn't change buzzer state: ${e.message}`); }
+      finally { btn.disabled=false; }
+    }
+    async function resetRound() {
+      if (!confirm("Clear the buzz order and open the next question?")) return;
+      const btn=$("resetBtn"); btn.disabled=true;
+      try {
+        await runTransaction(ref(db,`rooms/${roomCode}/roundState`),current => ({
+          round:(Number(current?.round)||0)+1, locked:false, nextPosition:0, buzzes:{}
+        }));
+      } catch(e) { error(`Couldn't reset the round: ${e.message}`); }
+      finally { btn.disabled=false; }
+    }
+    function leave() {
+      if (stopState) stopState(); if (stopPlayers) stopPlayers();
+      latestState=null; latestPlayers={}; isHost=false; roomCode=null;
+      history.replaceState({}, "", location.pathname); show("home");
+    }
+
+    let app;
+    try {
+      if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.includes("PASTE_")) {
+        throw new Error("Firebase isn't configured yet. Follow the README and edit firebase-config.js with your Firebase web app settings.");
+      }
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app); db = getDatabase(app);
+      await ensureAuth();
+      if (roomFromUrl && hostMode) {
+        await enterHost(roomFromUrl);
+      } else if (roomFromUrl) {
+        $("joinCode").value = roomFromUrl;
+        $("joinName").value = localStorage.getItem(`trivia-buzzer-name-${roomFromUrl}`) || "";
+      }
+    } catch(e) {
+      error(e.message);
+    }
+
+    $("createBtn").addEventListener("click",createRoom);
+    $("joinBtn").addEventListener("click",joinFromForm);
+    $("joinCode").addEventListener("input",e=>e.target.value=cleanCode(e.target.value));
+    $("buzzer").addEventListener("click",pressBuzzer);
+    $("lockBtn").addEventListener("click",toggleLock);
+    $("resetBtn").addEventListener("click",resetRound);
+    $("leavePlayer").addEventListener("click",leave);
+    $("leaveHost").addEventListener("click",leave);
+    $("copyLink").addEventListener("click",async()=>{
+      try { await navigator.clipboard.writeText($("shareLink").value); $("copyLink").textContent="COPIED!"; setTimeout(()=>$("copyLink").textContent="COPY PLAYER LINK",1600); }
+      catch { $("shareLink").select(); document.execCommand("copy"); $("copyLink").textContent="COPIED!"; }
+    });
+  </script>
+</body>
+</html>
